@@ -96,6 +96,7 @@ jobs:
       AZURE_FUNCTIONAPP_NAME: net-flashcard-dev-func-hpwk6dq6mt5bg
       AZURE_APIM_NAME: net-flashcard-dev-apim-hpwk6dq6mt5bg
       AZURE_RESOURCE_GROUP: net-flashcard-dev-rg
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       AZURE_OPENAPI_URL: https://net-flashcard-dev-func-hpwk6dq6mt5bg.azurewebsites.net/api/openapi/v3.json
       AZURE_FUNCTIONAPP_URL: https://net-flashcard-dev-func-hpwk6dq6mt5bg.azurewebsites.net
       AZURE_APIM_GATEWAY_URL: https://net-flashcard-dev-apim-hpwk6dq6mt5bg.azure-api.net
@@ -134,6 +135,9 @@ jobs:
             --protocols https \
             --subscription-required false
 
+      - name: Configure API Management diagnostics
+        run: bash scripts/configure-apim-diagnostics.sh
+
       - name: Smoke test API Management gateway
         run: curl --fail --retry 10 --retry-delay 5 "$AZURE_APIM_GATEWAY_URL/api/collections"
 
@@ -152,6 +156,7 @@ jobs:
       AZURE_FUNCTIONAPP_NAME: ${{ vars.AZURE_FUNCTIONAPP_NAME }}
       AZURE_APIM_NAME: ${{ vars.AZURE_APIM_NAME }}
       AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       AZURE_OPENAPI_URL: ${{ vars.AZURE_OPENAPI_URL }}
       AZURE_FUNCTIONAPP_URL: ${{ vars.AZURE_FUNCTIONAPP_URL }}
       AZURE_APIM_GATEWAY_URL: ${{ vars.AZURE_APIM_GATEWAY_URL }}
@@ -189,6 +194,9 @@ jobs:
             --service-url "$AZURE_FUNCTIONAPP_URL/api" \
             --protocols https \
             --subscription-required false
+
+      - name: Configure API Management diagnostics
+        run: bash scripts/configure-apim-diagnostics.sh
 
       - name: Smoke test API Management gateway
         run: curl --fail --retry 10 --retry-delay 5 "$AZURE_APIM_GATEWAY_URL/api/collections"

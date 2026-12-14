@@ -107,6 +107,8 @@ module apiManagement 'modules/api-management.bicep' = {
     serviceName: apiManagementName
     publisherEmail: apiManagementPublisherEmail
     publisherName: apiManagementPublisherName
+    applicationInsightsName: monitoring.outputs.applicationInsightsName
+    applicationInsightsConnectionString: monitoring.outputs.applicationInsightsConnectionString
   }
 }
 

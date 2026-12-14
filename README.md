@@ -67,7 +67,9 @@ Each environment deployment creates:
 - One Linux Flex Consumption (`FC1`) hosting plan and one .NET 11 isolated-worker Function App.
 - One user-assigned managed identity and four role assignments: Storage Blob Data Owner, Storage Queue Data Contributor, Storage Table Data Contributor, and Monitoring Metrics Publisher.
 - One Log Analytics workspace and one workspace-based Application Insights component.
-- One API Management service on the Consumption tier.
+- One API Management service on the Consumption tier, using its system-assigned managed identity to send gateway telemetry to Application Insights.
+
+APIM diagnostics are enabled for the imported `flashcard-api`: all requests are sampled, errors are always logged, W3C trace correlation is used, and request/response bodies and client IPs are not captured. The deployment workflow reapplies this configuration after importing the API.
 
 <details>
 <summary>Deployed resource names: dev</summary>
