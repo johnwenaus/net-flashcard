@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1576" height="172" viewBox="0 0 1576 172" role="img" aria-labelledby="title description">
+  <title id="title">Function App security flow</title>
+  <desc id="description">API clients access the Function App through API Management, which supplies the Function key. Direct callers without a key are rejected with status 401. The Function App accesses Azure Table Storage using managed identity.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#0969da"/>
+    </marker>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #24292f; text-anchor: middle; }
+      .node { fill: #f6f8fa; stroke: #0969da; stroke-width: 1.5; }
+      .connector { fill: none; stroke: #0969da; stroke-width: 1.5; }
+      .label-bg { fill: #ffffff; }
+      .node-label { font-size: 13px; }
+      .edge-label { font-size: 12px; }
+    </style>
+  </defs>
+
+  <rect x="24" y="24" width="212" height="54" class="node"/>
+  <text x="130" y="55" class="node-label">API client</text>
+
+  <rect x="462" y="24" width="214" height="54" class="node"/>
+  <text x="569" y="47" class="node-label">
+    <tspan x="569">API Management</tspan>
+    <tspan x="569" dy="17">(public gateway)</tspan>
+  </text>
+
+  <rect x="902" y="24" width="212" height="54" class="node"/>
+  <text x="1008" y="47" class="node-label">
+    <tspan x="1008">Function App</tspan>
+    <tspan x="1008" dy="17">(Function authorization required)</tspan>
+  </text>
+
+  <rect x="1340" y="24" width="214" height="54" class="node"/>
+  <text x="1447" y="55" class="node-label">Azure Table Storage</text>
+
+  <rect x="24" y="102" width="212" height="54" class="node"/>
+  <text x="130" y="133" class="node-label">Direct caller</text>
+
+  <path d="M236 51 H462" class="connector" marker-end="url(#arrow)"/>
+  <rect x="307" y="35" width="84" height="20" class="label-bg"/>
+  <text x="349" y="49" class="edge-label">HTTPS request</text>
+
+  <path d="M676 51 H902" class="connector" marker-end="url(#arrow)"/>
+  <rect x="704" y="35" width="170" height="20" class="label-bg"/>
+  <text x="789" y="49" class="edge-label">Inject x-functions-key</text>
+
+  <path d="M1114 51 H1340" class="connector" marker-end="url(#arrow)"/>
+  <rect x="1168" y="35" width="118" height="20" class="label-bg"/>
+  <text x="1227" y="49" class="edge-label">Managed identity</text>
+
+  <path d="M955 78 V110 H236" class="connector" marker-end="url(#arrow)"/>
+  <rect x="544" y="79" width="32" height="20" class="label-bg"/>
+  <text x="560" y="94" class="edge-label">401</text>
+
+  <path d="M236 129 H1061 V78" class="connector" marker-end="url(#arrow)"/>
+  <rect x="542" y="118" width="36" height="20" class="label-bg"/>
+  <text x="560" y="133" class="edge-label">No key</text>
+</svg>
