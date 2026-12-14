@@ -1,0 +1,40 @@
+using Azure.Monitor.OpenTelemetry.Exporter;
+using Microsoft.Azure.Functions.Worker;
+using Microsoft.Azure.Functions.Worker.Builder;
+using Microsoft.Azure.Functions.Worker.OpenTelemetry;
+using Microsoft.Azure.WebJobs.Extensions.OpenApi.Core.Abstractions;
+using Microsoft.Azure.WebJobs.Extensions.OpenApi.Core.Configurations;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.OpenApi.Models;
+using OpenTelemetry;
+using FlashcardApi.Services;
+
+var builder = FunctionsApplication.CreateBuilder(args);
+
+builder.ConfigureFunctionsWebApplication();
+builder.Services.AddSingleton<IFlashcardRepository, TableFlashcardRepository>();
+
+builder.Services.AddSingleton<IOpenApiConfigurationOptions>(_ => new OpenApiConfigurationOptions
+{
+    Info = new OpenApiInfo
+    {
+        Title = "Flashcard API",
+        Version = "v1",
+        Description = "An API for managing flashcard collections and cards."
+    },
+    Servers = DefaultOpenApiConfigurationOptions.GetHostNames(),
+    OpenApiVersion = DefaultOpenApiConfigurationOptions.GetOpenApiVersion(),
+    IncludeRequestingHostName = DefaultOpenApiConfigurationOptions.IsFunctionsRuntimeEnvironmentDevelopment(),
+    ForceHttps = DefaultOpenApiConfigurationOptions.IsHttpsForced(),
+    ForceHttp = DefaultOpenApiConfigurationOptions.IsHttpForced()
+});
+
+if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APPLICATIONINSIGHTS_CONNECTION_STRING")))
+{
+    builder.Services.AddOpenTelemetry()
+        .UseFunctionsWorkerDefaults()
+        .UseAzureMonitorExporter();
+}
+
+builder.Build().Run();

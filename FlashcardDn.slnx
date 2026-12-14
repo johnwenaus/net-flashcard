@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/api/">
+    <Project Path="api/FlashcardApi.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FlashcardApi.Tests/FlashcardApi.Tests.csproj" />
+  </Folder>
+</Solution>

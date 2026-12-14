@@ -1,0 +1,14 @@
+{
+  "name": "flashcard-dn-local-development",
+  "private": true,
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "storage:dev": "azurite --silent --location .azurite --debug .azurite/debug.log --blobHost 127.0.0.1 --queueHost 127.0.0.1 --tableHost 127.0.0.1",
+    "api:dev": "cd api && dotnet run",
+    "dev": "pnpm run storage:dev",
+    "test": "dotnet test tests/FlashcardApi.Tests/FlashcardApi.Tests.csproj"
+  },
+  "devDependencies": {
+    "azurite": "3.38.0"
+  }
+}
