@@ -145,17 +145,8 @@ Use `infra/parameters/prod.bicepparam` for production after review and approval.
 
 </details>
 
-## Continuous integration and deployment
-
-The GitHub Actions workflow in `.github/workflows/ci-cd.yml` runs the .NET tests against Azurite and publishes the Function App package for pull requests and pushes to `main`. Merging to `main` deploys the app to `dev`, reimports its OpenAPI document into API Management, and smoke-tests the gateway. The workflow can also be run manually to redeploy `dev`.
-
-The `dev` GitHub Actions environment uses OIDC with a dedicated Azure user-assigned managed identity. Its `Website Contributor` and `API Management Service Contributor` assignments are scoped to the dev Function App and API Management service. The identity and federated credential are configured in Azure; the client, tenant, and subscription IDs are stored as `dev` environment variables in GitHub.
-
-The workflow does not provision Azure infrastructure. A manually triggered production job is available but disabled by default; it only runs from `main` when `deploy_prod` is selected and `PROD_READY=true` in the `prod` GitHub environment. Production resources and a production OIDC identity are not provisioned. Keep `PROD_READY=false` until production infrastructure exists and API authentication is in place; then configure the production environment variables and identity with permissions scoped to the production Function App and API Management service. Required-reviewer environment protection could not be enabled because this private repository's current GitHub plan does not support that rule; upgrade the plan to require the selected reviewer before relying on approval-based production deployment.
-
 <details>
 <summary>AWS concept mapping</summary>
-
 
 | Azure concept | Closest AWS concept | Notes |
 | --- | --- | --- |
@@ -170,6 +161,51 @@ The workflow does not provision Azure infrastructure. A manually triggered produ
 | API Management (Consumption) | Amazon API Gateway | Managed API gateway services with different features and pricing. |
 | Log Analytics workspace | CloudWatch Logs / Logs Insights | Centralized log collection and querying. |
 | Application Insights | CloudWatch Application Signals / AWS X-Ray | Application performance monitoring and tracing; not a one-to-one match. |
+
+</details>
+
+## CI/CD
+
+<details>
+<summary>Build and test</summary>
+
+- Pull requests and pushes to `main` run .NET tests against Azurite and publish the Function App package.
+
+</details>
+
+<details>
+<summary>Deploy to dev</summary>
+
+- Pushes to `main` deploy to `dev`, import OpenAPI into API Management, and smoke-test the gateway. Manual runs can also redeploy `dev`.
+- OIDC uses a dedicated Azure identity. Its Function App and APIM permissions are resource-scoped; credentials are GitHub `dev` environment variables.
+
+</details>
+
+<details>
+<summary>Deploy to production (not ready)</summary>
+
+- The manual job is disabled by default. It requires `main`, the `deploy_prod` input, and `PROD_READY=true`.
+- Production infrastructure and an OIDC identity are not provisioned. Keep `PROD_READY=false` until infrastructure and API authentication are ready, then configure the production environment variables and resource-scoped permissions.
+- Required-reviewer protection isn't supported for this private repository on its current GitHub plan.
+
+</details>
+
+## Q&A
+
+<details>
+<summary>Why is the Function App public?</summary>
+
+- Unlike a Lambda function, which has no public HTTP endpoint by default, an Azure Function App gets a public HTTPS hostname by default.
+- Inbound restrictions or a private endpoint are needed to limit network access.
+
+</details>
+
+<details>
+<summary>How can I secure the Function App?</summary>
+
+- **Lower-cost protection:** Require a Function key and have API Management attach it as a secret on backend requests. Direct requests without the key are rejected, but the Function App remains publicly reachable.
+- **Protect API callers:** The APIM gateway is still public; add Entra ID/JWT validation there if callers need authentication.
+- **Network-private backend:** Use a Function App private endpoint and VNet-capable APIM. One Standard v2 unit in Australia East is about A$1,055/month before networking costs, likely excessive for this personal project.
 
 </details>
 
