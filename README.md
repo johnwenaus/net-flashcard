@@ -204,8 +204,16 @@ Use `infra/parameters/prod.bicepparam` for production after review and approval.
 <summary>How can I secure the Function App?</summary>
 
 - **Lower-cost protection:** Require a Function key and have API Management attach it as a secret on backend requests. Direct requests without the key are rejected, but the Function App remains publicly reachable.
-- **Protect API callers:** The APIM gateway is still public; add Entra ID/JWT validation there if callers need authentication.
 - **Network-private backend:** Use a Function App private endpoint and VNet-capable APIM. One Standard v2 unit in Australia East is about A$1,055/month before networking costs, likely excessive for this personal project.
+
+</details>
+
+<details>
+<summary>How can I secure API Management?</summary>
+
+- Even if the Function App requires a key, the API Management gateway URL remains public.
+- Validate caller tokens with Microsoft Entra ID/JWT in API Management so only authorized clients can use the API.
+- This protects callers to the API; the Function key separately protects the backend from direct calls that bypass API Management.
 
 </details>
 
