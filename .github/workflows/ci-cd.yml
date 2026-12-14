@@ -1,0 +1,132 @@
+name: Build, test, and deploy
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install Azurite
+        run: pnpm install --frozen-lockfile
+
+      - name: Run tests with Azurite
+        shell: bash
+        run: |
+          pnpm exec azurite \
+            --silent \
+            --location "$RUNNER_TEMP/azurite" \
+            --blobHost 127.0.0.1 \
+            --queueHost 127.0.0.1 \
+            --tableHost 127.0.0.1 \
+            > "$RUNNER_TEMP/azurite.log" 2>&1 &
+          azurite_pid=$!
+          trap 'kill "$azurite_pid" 2>/dev/null || true' EXIT
+
+          for attempt in {1..30}; do
+            if nc -z 127.0.0.1 10002; then
+              dotnet test tests/FlashcardApi.Tests/FlashcardApi.Tests.csproj --configuration Release
+              exit $?
+            fi
+            sleep 1
+          done
+
+          cat "$RUNNER_TEMP/azurite.log"
+          echo "Azurite Table Storage did not become ready." >&2
+          exit 1
+
+      - name: Publish Function App
+        run: dotnet publish api/FlashcardApi.csproj --configuration Release --output "${RUNNER_TEMP}/functionapp"
+
+      - name: Upload Function App artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: functionapp
+          path: ${{ runner.temp }}/functionapp
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy-dev:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: build-test
+    runs-on: ubuntu-latest
+    environment: dev
+    concurrency:
+      group: deploy-dev
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AZURE_FUNCTIONAPP_NAME: net-flashcard-dev-func-hpwk6dq6mt5bg
+      AZURE_APIM_NAME: net-flashcard-dev-apim-hpwk6dq6mt5bg
+      AZURE_RESOURCE_GROUP: net-flashcard-dev-rg
+      AZURE_OPENAPI_URL: https://net-flashcard-dev-func-hpwk6dq6mt5bg.azurewebsites.net/api/openapi/v3.json
+      AZURE_FUNCTIONAPP_URL: https://net-flashcard-dev-func-hpwk6dq6mt5bg.azurewebsites.net
+      AZURE_APIM_GATEWAY_URL: https://net-flashcard-dev-apim-hpwk6dq6mt5bg.azure-api.net
+    steps:
+      - name: Download Function App artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: functionapp
+          path: functionapp
+
+      - name: Sign in to Azure with OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy Function App
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ env.AZURE_FUNCTIONAPP_NAME }}
+          package: functionapp
+
+      - name: Import OpenAPI into API Management
+        run: |
+          az apim api import \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --service-name "$AZURE_APIM_NAME" \
+            --api-id flashcard-api \
+            --display-name "Flashcard API" \
+            --description "Flashcard collections and cards API" \
+            --path api \
+            --specification-format OpenApi \
+            --specification-url "$AZURE_OPENAPI_URL" \
+            --service-url "$AZURE_FUNCTIONAPP_URL/api" \
+            --protocols https \
+            --subscription-required false
+
+      - name: Smoke test API Management gateway
+        run: curl --fail --retry 10 --retry-delay 5 "$AZURE_APIM_GATEWAY_URL/api/collections"

@@ -145,6 +145,14 @@ Use `infra/parameters/prod.bicepparam` for production after review and approval.
 
 </details>
 
+## Continuous integration and deployment
+
+The GitHub Actions workflow in `.github/workflows/ci-cd.yml` runs the .NET tests against Azurite and publishes the Function App package for pull requests and pushes to `main`. Merging to `main` deploys the app to `dev`, reimports its OpenAPI document into API Management, and smoke-tests the gateway. The workflow can also be run manually to redeploy `dev`.
+
+The `dev` GitHub Actions environment uses OIDC with a dedicated Azure user-assigned managed identity. Its `Website Contributor` and `API Management Service Contributor` assignments are scoped to the dev Function App and API Management service. The identity and federated credential are configured in Azure; the client, tenant, and subscription IDs are stored as `dev` environment variables in GitHub.
+
+The workflow does not provision Azure infrastructure. Production is not deployed and has no deployment workflow configuration yet; provision the production resources and set up a protected GitHub environment and narrowly scoped OIDC permissions before enabling production deployments.
+
 <details>
 <summary>AWS concept mapping</summary>
 

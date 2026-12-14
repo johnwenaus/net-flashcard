@@ -52,7 +52,7 @@ A collection contains an ID and name. A card contains an ID, collection ID, fron
 7. Create Bicep modules for storage, Function App, API Management and monitoring. (Complete)
 8. Deploy infrastructure and the application to Azure. (Complete)
 9. Import the OpenAPI document into API Management. (Complete)
-10. Add GitHub Actions for build, test and deployment.
+10. Add GitHub Actions for build, test and deployment. (Complete for dev; production deployment requires provisioned resources)
 
 </details>
 
