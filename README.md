@@ -151,7 +151,7 @@ The GitHub Actions workflow in `.github/workflows/ci-cd.yml` runs the .NET tests
 
 The `dev` GitHub Actions environment uses OIDC with a dedicated Azure user-assigned managed identity. Its `Website Contributor` and `API Management Service Contributor` assignments are scoped to the dev Function App and API Management service. The identity and federated credential are configured in Azure; the client, tenant, and subscription IDs are stored as `dev` environment variables in GitHub.
 
-The workflow does not provision Azure infrastructure. Production is not deployed and has no deployment workflow configuration yet; provision the production resources and set up a protected GitHub environment and narrowly scoped OIDC permissions before enabling production deployments.
+The workflow does not provision Azure infrastructure. A manually triggered production job is available but disabled by default; it only runs from `main` when `deploy_prod` is selected and `PROD_READY=true` in the `prod` GitHub environment. Production resources and a production OIDC identity are not provisioned. Keep `PROD_READY=false` until production infrastructure exists and API authentication is in place; then configure the production environment variables and identity with permissions scoped to the production Function App and API Management service. Required-reviewer environment protection could not be enabled because this private repository's current GitHub plan does not support that rule; upgrade the plan to require the selected reviewer before relying on approval-based production deployment.
 
 <details>
 <summary>AWS concept mapping</summary>

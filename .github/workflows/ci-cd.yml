@@ -8,6 +8,12 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      deploy_prod:
+        description: Deploy to production after infrastructure and authentication are ready
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -93,6 +99,62 @@ jobs:
       AZURE_OPENAPI_URL: https://net-flashcard-dev-func-hpwk6dq6mt5bg.azurewebsites.net/api/openapi/v3.json
       AZURE_FUNCTIONAPP_URL: https://net-flashcard-dev-func-hpwk6dq6mt5bg.azurewebsites.net
       AZURE_APIM_GATEWAY_URL: https://net-flashcard-dev-apim-hpwk6dq6mt5bg.azure-api.net
+    steps:
+      - name: Download Function App artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: functionapp
+          path: functionapp
+
+      - name: Sign in to Azure with OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy Function App
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ env.AZURE_FUNCTIONAPP_NAME }}
+          package: functionapp
+
+      - name: Import OpenAPI into API Management
+        run: |
+          az apim api import \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --service-name "$AZURE_APIM_NAME" \
+            --api-id flashcard-api \
+            --display-name "Flashcard API" \
+            --description "Flashcard collections and cards API" \
+            --path api \
+            --specification-format OpenApi \
+            --specification-url "$AZURE_OPENAPI_URL" \
+            --service-url "$AZURE_FUNCTIONAPP_URL/api" \
+            --protocols https \
+            --subscription-required false
+
+      - name: Smoke test API Management gateway
+        run: curl --fail --retry 10 --retry-delay 5 "$AZURE_APIM_GATEWAY_URL/api/collections"
+
+  deploy-prod:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy_prod && vars.PROD_READY == 'true'
+    needs: build-test
+    runs-on: ubuntu-latest
+    environment: prod
+    concurrency:
+      group: deploy-prod
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AZURE_FUNCTIONAPP_NAME: ${{ vars.AZURE_FUNCTIONAPP_NAME }}
+      AZURE_APIM_NAME: ${{ vars.AZURE_APIM_NAME }}
+      AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      AZURE_OPENAPI_URL: ${{ vars.AZURE_OPENAPI_URL }}
+      AZURE_FUNCTIONAPP_URL: ${{ vars.AZURE_FUNCTIONAPP_URL }}
+      AZURE_APIM_GATEWAY_URL: ${{ vars.AZURE_APIM_GATEWAY_URL }}
     steps:
       - name: Download Function App artifact
         uses: actions/download-artifact@v4
