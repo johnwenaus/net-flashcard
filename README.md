@@ -9,6 +9,8 @@ Install the local development dependency (Azurite) once:
 pnpm install
 ```
 
+Local development requires Node.js 26 and pnpm 12.23.0.
+
 Start Azurite in one terminal:
 
 ```sh
