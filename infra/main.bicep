@@ -87,6 +87,7 @@ module functionApp 'modules/function-app.bicep' = {
     location: location
     functionAppName: functionAppName
     planName: functionPlanName
+    apiManagementGatewayUrl: apiManagement.outputs.gatewayUrl
     maxInstances: functionMaxInstances
     instanceMemoryMB: functionInstanceMemoryMB
     storageAccountName: storage.outputs.storageAccountName

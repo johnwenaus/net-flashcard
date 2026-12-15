@@ -4,6 +4,9 @@ param location string
 @description('Globally unique Function App name.')
 param functionAppName string
 
+@description('API Management gateway URL used as the API server in OpenAPI.')
+param apiManagementGatewayUrl string
+
 @description('Name of the Flex Consumption plan.')
 param planName string
 
@@ -167,6 +170,7 @@ resource functionAppSettings 'Microsoft.Web/sites/config@2024-04-01' = {
     AzureWebJobsStorage__credential: 'managedidentity'
     TableStorageTableName: tableName
     TableStorageUri: tableEndpoint
+    APIM_GATEWAY_URL: apiManagementGatewayUrl
     APPLICATIONINSIGHTS_CONNECTION_STRING: applicationInsightsConnectionString
     APPLICATIONINSIGHTS_AUTHENTICATION_STRING: 'Authorization=AAD'
   }

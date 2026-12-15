@@ -5,6 +5,11 @@ set -euo pipefail
 : "${AZURE_RESOURCE_GROUP:?AZURE_RESOURCE_GROUP is required}"
 : "${AZURE_APIM_NAME:?AZURE_APIM_NAME is required}"
 : "${AZURE_FUNCTIONAPP_NAME:?AZURE_FUNCTIONAPP_NAME is required}"
+: "${AZURE_FUNCTIONAPP_URL:?AZURE_FUNCTIONAPP_URL is required}"
+: "${EXTERNAL_ID_OPENID_CONFIG_URL:?EXTERNAL_ID_OPENID_CONFIG_URL is required}"
+: "${API_CLIENT_ID:?API_CLIENT_ID is required}"
+: "${API_AUDIENCE:?API_AUDIENCE is required}"
+: "${API_SCOPE:?API_SCOPE is required}"
 
 key_name="apim"
 named_value_id="flashcard-function-key"
@@ -45,10 +50,40 @@ fi
 policy_file="$(mktemp)"
 trap 'rm -f "$policy_file"' EXIT
 
-cat >"$policy_file" <<'XML'
+cat >"$policy_file" <<XML
 <policies>
   <inbound>
     <base />
+    <cors allow-credentials="false" terminate-unmatched-request="true">
+      <allowed-origins>
+        <origin>${AZURE_FUNCTIONAPP_URL}</origin>
+        <origin>http://localhost:7071</origin>
+        <origin>http://localhost:7072</origin>
+      </allowed-origins>
+      <allowed-methods preflight-result-max-age="300">
+        <method>GET</method>
+        <method>POST</method>
+        <method>PUT</method>
+        <method>DELETE</method>
+      </allowed-methods>
+      <allowed-headers>
+        <header>authorization</header>
+        <header>content-type</header>
+        <header>accept</header>
+      </allowed-headers>
+    </cors>
+    <validate-jwt header-name="Authorization" require-scheme="Bearer" require-expiration-time="true" require-signed-tokens="true" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized">
+      <openid-config url="${EXTERNAL_ID_OPENID_CONFIG_URL}" />
+      <audiences>
+        <audience>${API_AUDIENCE}</audience>
+        <audience>${API_CLIENT_ID}</audience>
+      </audiences>
+      <required-claims>
+        <claim name="scp" match="any">
+          <value>${API_SCOPE}</value>
+        </claim>
+      </required-claims>
+    </validate-jwt>
     <set-header name="x-functions-key" exists-action="override">
       <value>{{flashcard-function-key}}</value>
     </set-header>

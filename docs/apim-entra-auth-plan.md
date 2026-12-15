@@ -20,11 +20,12 @@ authentication. Add token validation in API Management as a separate layer.
    The frontend requests an API access token and sends it to the APIM gateway
    as a bearer token. Never use an ID token as the API credential or embed a
    client secret in the frontend.
-4. **Enforce tokens in APIM.** Add an inbound `validate-jwt` policy that checks
-   the External ID issuer, API audience, and required delegated scope. Keep the
-   existing Function-key policy for the APIM-to-Function request. Update
-   OpenAPI to document bearer authentication. Leave health and API
-   documentation public if desired.
+4. **Enforce tokens in APIM.** The dev deployment workflow now applies an
+   inbound `validate-jwt` policy that checks the External ID OpenID metadata,
+   API audience, and required delegated scope. It keeps the Function-key
+   policy for APIM-to-Function requests, enables Swagger-origin CORS, and sets
+   the OpenAPI server to the APIM gateway. Merge/push the changes to `main` to
+   deploy them. Leave health and API documentation public if desired.
 5. **Decide data ownership.** APIM authentication only gates access to the API;
    it does not isolate one user's collections from another's. If collections
    are private, validate the user token in the Function API too, associate
@@ -256,15 +257,26 @@ authentication. Add token validation in API Management as a separate layer.
     If the API permission is not already granted, confirm
     `NetFlashcardSwaggerTest` has the `NetFlashcardApi` delegated
     `access_as_user` permission and grant consent.
-  - **Send test calls through APIM.** Set the OpenAPI server used by **Try it
-    out** to `https://<APIM_NAME>.azure-api.net/api`, configure APIM CORS to
-    allow the Swagger UI origin and the `Authorization` header, and deploy an
-    APIM `validate-jwt` policy that checks the External tenant issuer,
-    `NetFlashcardApi` audience, and `access_as_user` scope.
-  - **Verify the flow.** Open Swagger UI, select **Authorize**, sign in using
-    the `NetFlashcardSignUpSignIn` email one-time-passcode flow, then test an
-    API operation. Confirm missing/invalid tokens are rejected by APIM and a
-    valid token with the required scope succeeds.
+  - **Send test calls through APIM.** The deployment sets `APIM_GATEWAY_URL`
+    and the OpenAPI server to
+    `https://net-flashcard-dev-apim-hpwk6dq6mt5bg.azure-api.net/api`; the
+    workflow also applies CORS and `validate-jwt`, then verifies unauthenticated
+    gateway calls return 401. After deploying, check Swagger's **Request URL**
+    starts with that APIM URL, not the Function App URL. The policy checks the
+    External ID discovery document, both the API App ID URI and client ID as
+    accepted audiences, and the `access_as_user` scope. It separately adds the
+    backend Function key.
+  - **Verify the flow.** Open Swagger UI, select **Authorize**, leave
+    `client_secret` blank, and select **Authorize** in the dialog. With the
+    email one-time-passcode sign-up/sign-in flow, the first hosted page may be
+    titled **Sign in** and show only an email field; a separate sign-up link
+    isn't always shown. To create a new account, enter an email not already in
+    the tenant, select **Next**, and follow the email-code prompts. If a new
+    email can't proceed, confirm this is a sign-up/sign-in flow and
+    `NetFlashcardSwaggerTest` is listed under the flow's **Applications**
+    ([application association steps](https://learn.microsoft.com/en-us/entra/external-id/customers/how-to-user-flow-add-application)).
+    Then test an API operation. Confirm missing/invalid tokens are rejected
+    by APIM and a valid token with the required scope succeeds.
 - **PKCE compatibility check:** the current
   `Microsoft.Azure.Functions.Worker.Extensions.OpenApi` package is version
   `1.6.0`. The code enables PKCE in its bundled Swagger UI, but the extension's
@@ -281,12 +293,16 @@ authentication. Add token validation in API Management as a separate layer.
   environment values:
   [GitHub OIDC with Azure](https://learn.microsoft.com/azure/developer/github/connect-from-azure-openid-connect) ·
   [GitHub deployment environments](https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-deployments/managing-environments-for-deployment).
+  Also set the `prod` environment variables `EXTERNAL_ID_OPENID_CONFIG_URL`,
+  `API_CLIENT_ID`, `API_AUDIENCE`, and `API_SCOPE` before enabling
+  `PROD_READY`.
   Keep `PROD_READY` false until the infrastructure, identity, and auth policy
   are verified.
 
 ## Project references
 
 - [API Management Bicep module](../infra/modules/api-management.bicep)
+- [APIM JWT, CORS, and Function-key policy script](../scripts/configure-apim-function-security.sh)
 - [Deployment workflow](../.github/workflows/ci-cd.yml)
 - [Azure deployment and security notes](../README.md)
 

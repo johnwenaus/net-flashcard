@@ -12,6 +12,13 @@ using FlashcardApi.Functions;
 using FlashcardApi.Services;
 
 var builder = FunctionsApplication.CreateBuilder(args);
+var apimGatewayUrl = Environment.GetEnvironmentVariable("APIM_GATEWAY_URL")?.TrimEnd('/');
+var openApiServers = string.IsNullOrWhiteSpace(apimGatewayUrl)
+    ? DefaultOpenApiConfigurationOptions.GetHostNames()
+    : new List<OpenApiServer>
+    {
+        new() { Url = $"{apimGatewayUrl}/api" }
+    };
 
 builder.ConfigureFunctionsWebApplication();
 builder.Services.AddSingleton<IFlashcardRepository, TableFlashcardRepository>();
@@ -24,9 +31,10 @@ builder.Services.AddSingleton<IOpenApiConfigurationOptions>(_ => new OpenApiConf
         Version = "v1",
         Description = "An API for managing flashcard collections and cards."
     },
-    Servers = DefaultOpenApiConfigurationOptions.GetHostNames(),
+    Servers = openApiServers,
     OpenApiVersion = DefaultOpenApiConfigurationOptions.GetOpenApiVersion(),
-    IncludeRequestingHostName = DefaultOpenApiConfigurationOptions.IsFunctionsRuntimeEnvironmentDevelopment(),
+    IncludeRequestingHostName = string.IsNullOrWhiteSpace(apimGatewayUrl)
+        && DefaultOpenApiConfigurationOptions.IsFunctionsRuntimeEnvironmentDevelopment(),
     ForceHttps = DefaultOpenApiConfigurationOptions.IsHttpsForced(),
     ForceHttp = DefaultOpenApiConfigurationOptions.IsHttpForced()
 });

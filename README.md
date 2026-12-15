@@ -227,7 +227,7 @@ Use `infra/parameters/prod.bicepparam` for production after review and approval.
 <details>
 <summary>How can I secure API Management?</summary>
 
-The API Management gateway remains public even when the Function App requires a key. Validate caller tokens with Microsoft Entra ID/JWT in API Management; the Function key separately protects the backend from direct calls that bypass APIM. See the [API Management caller authentication plan](docs/apim-entra-auth-plan.md) for the implementation plan and manual steps.
+The API Management gateway remains public even when the Function App requires a key. The dev deployment workflow now validates caller tokens with Microsoft Entra ID/JWT at APIM, adds the Function key only for backend requests, and routes Swagger's **Try it out** calls through the gateway. Direct Function App requests still return `401` by design. See the [API Management caller authentication plan](docs/apim-entra-auth-plan.md) for deployment and verification steps.
 
 </details>
 

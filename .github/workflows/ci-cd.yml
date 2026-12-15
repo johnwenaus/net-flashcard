@@ -69,6 +69,9 @@ jobs:
           echo "Azurite Table Storage did not become ready." >&2
           exit 1
 
+      - name: Validate deployment script syntax
+        run: bash -n scripts/configure-apim-function-security.sh
+
       - name: Publish Function App
         run: dotnet publish api/FlashcardApi.csproj --configuration Release --output "${RUNNER_TEMP}/functionapp"
 
@@ -100,6 +103,10 @@ jobs:
       AZURE_OPENAPI_URL: https://net-flashcard-dev-func-hpwk6dq6mt5bg.azurewebsites.net/api/openapi/v3.json
       AZURE_FUNCTIONAPP_URL: https://net-flashcard-dev-func-hpwk6dq6mt5bg.azurewebsites.net
       AZURE_APIM_GATEWAY_URL: https://net-flashcard-dev-apim-hpwk6dq6mt5bg.azure-api.net
+      EXTERNAL_ID_OPENID_CONFIG_URL: https://johnwenaus.ciamlogin.com/c36aa89c-d009-4c0f-9f3c-64f6bb3c5904/v2.0/.well-known/openid-configuration?p=NetFlashcardSignUpSignIn
+      API_CLIENT_ID: dbca7872-1570-4e0b-82a0-4cf3fe57e1bc
+      API_AUDIENCE: api://dbca7872-1570-4e0b-82a0-4cf3fe57e1bc
+      API_SCOPE: access_as_user
     steps:
       - name: Download Function App artifact
         uses: actions/download-artifact@v4
@@ -113,6 +120,14 @@ jobs:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Configure API Management gateway as the OpenAPI server
+        run: |
+          az functionapp config appsettings set \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_FUNCTIONAPP_NAME" \
+            --settings "APIM_GATEWAY_URL=$AZURE_APIM_GATEWAY_URL" \
+            --only-show-errors >/dev/null
 
       - name: Deploy Function App
         uses: Azure/functions-action@v1
@@ -141,8 +156,18 @@ jobs:
       - name: Secure Function App with API Management key
         run: bash scripts/configure-apim-function-security.sh
 
-      - name: Smoke test API Management gateway
-        run: curl --fail --retry 10 --retry-delay 5 "$AZURE_APIM_GATEWAY_URL/api/collections"
+      - name: Verify API Management rejects calls without an access token
+        run: |
+          for attempt in {1..10}; do
+            status="$(curl --silent --output /dev/null --write-out '%{http_code}' "$AZURE_APIM_GATEWAY_URL/api/collections")"
+            if [ "$status" = "401" ]; then
+              exit 0
+            fi
+            sleep 5
+          done
+
+          echo "Unauthenticated APIM request returned HTTP $status; expected HTTP 401." >&2
+          exit 1
 
       - name: Verify direct Function App access is rejected
         run: |
@@ -171,6 +196,10 @@ jobs:
       AZURE_OPENAPI_URL: ${{ vars.AZURE_OPENAPI_URL }}
       AZURE_FUNCTIONAPP_URL: ${{ vars.AZURE_FUNCTIONAPP_URL }}
       AZURE_APIM_GATEWAY_URL: ${{ vars.AZURE_APIM_GATEWAY_URL }}
+      EXTERNAL_ID_OPENID_CONFIG_URL: ${{ vars.EXTERNAL_ID_OPENID_CONFIG_URL }}
+      API_CLIENT_ID: ${{ vars.API_CLIENT_ID }}
+      API_AUDIENCE: ${{ vars.API_AUDIENCE }}
+      API_SCOPE: ${{ vars.API_SCOPE }}
     steps:
       - name: Download Function App artifact
         uses: actions/download-artifact@v4
@@ -184,6 +213,14 @@ jobs:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Configure API Management gateway as the OpenAPI server
+        run: |
+          az functionapp config appsettings set \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_FUNCTIONAPP_NAME" \
+            --settings "APIM_GATEWAY_URL=$AZURE_APIM_GATEWAY_URL" \
+            --only-show-errors >/dev/null
 
       - name: Deploy Function App
         uses: Azure/functions-action@v1
@@ -212,8 +249,18 @@ jobs:
       - name: Secure Function App with API Management key
         run: bash scripts/configure-apim-function-security.sh
 
-      - name: Smoke test API Management gateway
-        run: curl --fail --retry 10 --retry-delay 5 "$AZURE_APIM_GATEWAY_URL/api/collections"
+      - name: Verify API Management rejects calls without an access token
+        run: |
+          for attempt in {1..10}; do
+            status="$(curl --silent --output /dev/null --write-out '%{http_code}' "$AZURE_APIM_GATEWAY_URL/api/collections")"
+            if [ "$status" = "401" ]; then
+              exit 0
+            fi
+            sleep 5
+          done
+
+          echo "Unauthenticated APIM request returned HTTP $status; expected HTTP 401." >&2
+          exit 1
 
       - name: Verify direct Function App access is rejected
         run: |
