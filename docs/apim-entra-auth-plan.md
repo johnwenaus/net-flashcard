@@ -231,31 +231,31 @@ authentication. Add token validation in API Management as a separate layer.
     `NetFlashcardSignUpSignIn`; don't substitute workforce
     `login.microsoftonline.com` endpoints. If the API's Application ID URI
     isn't the default, replace the scope string too.
-  - **Configure Swagger UI as a public OAuth client.** Initialize Swagger UI's
-    OAuth support with client ID
+  - **Configure Swagger UI as a public OAuth client (code implemented).**
+    [Program.cs](../api/Program.cs) registers the embedded
+    [swagger-oauth.js](../api/swagger-oauth.js) with the Functions OpenAPI UI.
+    It configures client ID
     `e4e60f32-0a4b-4584-80d2-a7057a8d1ab6`, the full delegated API scope, and
-    authorization code with PKCE. In Swagger UI this includes
-    `usePkceWithAuthorizationCodeGrant: true` and no `clientSecret`. The
-    Swagger UI initialization should be equivalent to:
-
-    ```javascript
-    ui.initOAuth({
-      clientId: "e4e60f32-0a4b-4584-80d2-a7057a8d1ab6",
-      scopes: ["api://dbca7872-1570-4e0b-82a0-4cf3fe57e1bc/access_as_user"],
-      usePkceWithAuthorizationCodeGrant: true
-    });
-    ```
-
-    The Functions OpenAPI extension supports custom UI JavaScript through
-    `IOpenApiCustomUIOptions`/`OpenApiCustomUIOptions`; use that to call
-    Swagger UI's `initOAuth(...)` only if PKCE works with this package version.
-    Otherwise host a Swagger UI version that supports PKCE. There is no
-    standalone sign-in URL: after configuration, open Swagger UI and select
-    **Authorize** to launch the hosted user flow.
-  - **Register the callback URI.** After the Swagger UI is running with OAuth
-    configured, obtain its exact OAuth redirect/callback URL and add it under
-    the test app's **Authentication** > **Single-page application (SPA)**
-    redirect URIs. Don't guess the URI.
+    authorization code with PKCE (`usePkceWithAuthorizationCodeGrant: true`).
+    No client secret is configured. The local Swagger UI smoke test showed the
+    authorization-code/PKCE scheme and confirmed its callback endpoint is
+    reachable. It also sets the OAuth callback to the Functions OpenAPI
+    redirect endpoint.
+  - **Register the callback URI in Entra (manual).** In the
+    [Microsoft Entra admin center](https://entra.microsoft.com/), go to
+    **App registrations** > **NetFlashcardSwaggerTest** >
+    **Authentication** > **Add a platform** > **Single-page application**.
+    Add this exact development redirect URI and save:
+    `https://net-flashcard-dev-func-hpwk6dq6mt5bg.azurewebsites.net/api/oauth2-redirect.html`.
+    If testing locally, also add
+    `http://localhost:7071/api/oauth2-redirect.html`. Redeploy the updated
+    Function App before using the development URL. Do not create a client
+    secret; if Swagger UI displays an empty `client_secret` field, leave it
+    blank. See Microsoft's
+    [redirect URI registration instructions](https://learn.microsoft.com/en-us/entra/identity-platform/how-to-add-redirect-uri).
+    If the API permission is not already granted, confirm
+    `NetFlashcardSwaggerTest` has the `NetFlashcardApi` delegated
+    `access_as_user` permission and grant consent.
   - **Send test calls through APIM.** Set the OpenAPI server used by **Try it
     out** to `https://<APIM_NAME>.azure-api.net/api`, configure APIM CORS to
     allow the Swagger UI origin and the `Authorization` header, and deploy an
@@ -267,12 +267,11 @@ authentication. Add token validation in API Management as a separate layer.
     valid token with the required scope succeeds.
 - **PKCE compatibility check:** the current
   `Microsoft.Azure.Functions.Worker.Extensions.OpenApi` package is version
-  `1.6.0`. Its worker documentation lists OpenAPI 3.0.1 support, while its
-  OAuth guide notes a PKCE limitation for the authorization-code flow. Before
-  implementing this with the generated Functions Swagger UI, verify that it
-  can use authorization code with PKCE. Do not use the implicit flow as a
-  workaround. If PKCE isn't supported, use a separate Swagger UI that
-  supports it. See the extension's
+  `1.6.0`. The code enables PKCE in its bundled Swagger UI, but the extension's
+  OAuth guide documents a limitation for the authorization-code flow. Verify
+  the sign-in flow end-to-end before relying on it. Do not use the implicit
+  flow as a workaround; if PKCE fails, use a separate Swagger UI that supports
+  it. See the extension's
   [OAuth guide](https://github.com/Azure/azure-functions-openapi-extension/blob/main/docs/openapi-auth.md)
   and [worker documentation](https://github.com/Azure/azure-functions-openapi-extension/blob/main/docs/openapi-out-of-proc.md).
 - If the app is only for employees or members of your organization, use the

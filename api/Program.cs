@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.OpenApi.Models;
 using OpenTelemetry;
+using FlashcardApi.Functions;
 using FlashcardApi.Services;
 
 var builder = FunctionsApplication.CreateBuilder(args);
@@ -29,6 +30,12 @@ builder.Services.AddSingleton<IOpenApiConfigurationOptions>(_ => new OpenApiConf
     ForceHttps = DefaultOpenApiConfigurationOptions.IsHttpsForced(),
     ForceHttp = DefaultOpenApiConfigurationOptions.IsHttpForced()
 });
+
+builder.Services.AddSingleton<IOpenApiCustomUIOptions>(_ =>
+    new OpenApiCustomUIOptions(typeof(ExternalIdAuthorizationCodeFlow).Assembly)
+    {
+        CustomJavaScriptPath = "swagger-oauth.js"
+    });
 
 if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APPLICATIONINSIGHTS_CONNECTION_STRING")))
 {
