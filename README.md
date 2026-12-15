@@ -9,12 +9,12 @@ This repository implements the backend for a flashcard app: an API for creating 
 
 ## Tech stack
 
-- **API:** $\color{yellow}{\textsf{C＃}}$ with $\color{yellow}{\textsf{.NET 11}}$ isolated worker and $\color{yellow}{\textsf{Azure Functions Flex Consumption}}$.
-- **Gateway and identity:** Azure $\color{yellow}{\textsf{API Management}}$ and Microsoft $\color{yellow}{\textsf{Entra External ID}}$.
-- **Data and telemetry:** Azure $\color{yellow}{\textsf{Table Storage}}$, $\color{yellow}{\textsf{Application Insights}}$, and $\color{yellow}{\textsf{Log Analytics}}$.
-- **Infrastructure:** $\color{yellow}{\textsf{Bicep}}$ templates.
-- **CI/CD:** $\color{yellow}{\textsf{GitHub Actions}}$ with $\color{yellow}{\textsf{Azure OIDC deployment}}$.
-- **Local development:** Azurite $\color{yellow}{\textsf{storage emulator}}$ and $\color{yellow}{\textsf{Swagger}}$ UI/OpenAPI.
+- **API:** [$\color{yellow}{\textsf{C＃}}$](api/FlashcardApi.csproj) with [$\color{yellow}{\textsf{.NET 11}}$](api/FlashcardApi.csproj) isolated worker and [$\color{yellow}{\textsf{Azure Functions Flex Consumption}}$](infra/modules/function-app.bicep#L105-L116).
+- **Gateway and identity:** Azure [$\color{yellow}{\textsf{API Management}}$](infra/modules/api-management.bicep#L23-L48) and Microsoft [$\color{yellow}{\textsf{Entra External ID}}$](scripts/configure-apim-function-security.sh).
+- **Data and telemetry:** Azure [$\color{yellow}{\textsf{Table Storage}}$](api/Services/TableFlashcardRepository.cs), [$\color{yellow}{\textsf{Application Insights}}$](infra/modules/monitoring.bicep#L29-L39), and [$\color{yellow}{\textsf{Log Analytics}}$](infra/modules/monitoring.bicep#L15-L27).
+- **Infrastructure:** [$\color{yellow}{\textsf{Bicep}}$](infra/main.bicep) templates.
+- **CI/CD:** [$\color{yellow}{\textsf{GitHub Actions}}$](.github/workflows/ci-cd.yml) with [$\color{yellow}{\textsf{Azure OIDC deployment}}$](.github/workflows/ci-cd.yml).
+- **Local development:** Azurite [$\color{yellow}{\textsf{storage emulator}}$](package.json#6) and [$\color{yellow}{\textsf{Swagger}}$](api/swagger-oauth.js) UI/OpenAPI.
 
 <details>
 <summary>Local development</summary>
