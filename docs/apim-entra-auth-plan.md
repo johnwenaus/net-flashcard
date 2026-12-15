@@ -261,11 +261,17 @@ authentication. Add token validation in API Management as a separate layer.
     and the OpenAPI server to
     `https://net-flashcard-dev-apim-hpwk6dq6mt5bg.azure-api.net/api`; the
     workflow also applies CORS and `validate-jwt`, then verifies unauthenticated
-    gateway calls return 401. After deploying, check Swagger's **Request URL**
-    starts with that APIM URL, not the Function App URL. The policy checks the
-    External ID discovery document, both the API App ID URI and client ID as
-    accepted audiences, and the `access_as_user` scope. It separately adds the
-    backend Function key.
+    gateway calls return 401. Open Swagger UI from the Function App at
+    `https://net-flashcard-dev-func-hpwk6dq6mt5bg.azurewebsites.net/api/swagger/ui`;
+    Swagger fetches its definition from the same Function App's
+    `/api/swagger.json`. The definition's server setting routes **Try it out**
+    calls through APIM. APIM does not host the Swagger definition, so
+    `https://net-flashcard-dev-apim-hpwk6dq6mt5bg.azure-api.net/api/swagger.json`
+    returns 404. After deploying, check Swagger's **Request URL** starts with
+    the APIM URL, not the Function App URL. The policy checks the External ID
+    discovery document, both the API App ID URI and client ID as accepted
+    audiences, and the `access_as_user` scope. It separately adds the backend
+    Function key.
   - **Verify the flow.** Open Swagger UI, select **Authorize**, leave
     `client_secret` blank, and select **Authorize** in the dialog. With the
     email one-time-passcode sign-up/sign-in flow, the first hosted page may be

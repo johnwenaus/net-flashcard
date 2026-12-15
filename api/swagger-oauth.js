@@ -13,6 +13,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
             const ui = Reflect.apply(target, thisArg, [{
                 ...config,
+                url: new URL("../swagger.json", window.location.href).href,
                 oauth2RedirectUrl: new URL("../oauth2-redirect.html", window.location.href).href
             }]);
 
