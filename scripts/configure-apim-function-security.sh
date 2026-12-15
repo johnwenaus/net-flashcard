@@ -41,7 +41,7 @@ else
     --resource-group "$AZURE_RESOURCE_GROUP" \
     --service-name "$AZURE_APIM_NAME" \
     --named-value-id "$named_value_id" \
-    --display-name "Flashcard Function Key" \
+    --display-name "flashcard-function-key" \
     --secret true \
     --value "$function_key" \
     --only-show-errors >/dev/null
