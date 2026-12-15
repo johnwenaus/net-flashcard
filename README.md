@@ -260,5 +260,7 @@ See the [API Management caller authentication plan](docs/apim-entra-auth-plan.md
 
 </details>
 
+## API walkthrough
+
 <img src="./docs/flashcard-api-demo.gif" alt="Flashcard API sign-in and Swagger demo" width="360">
 
