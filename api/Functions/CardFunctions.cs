@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
 using Microsoft.Azure.WebJobs.Extensions.OpenApi.Core.Attributes;
+using Microsoft.OpenApi.Models;
 using System.Net;
 
 namespace FlashcardApi.Functions;
@@ -13,6 +14,7 @@ public sealed class CardFunctions(IFlashcardRepository repository)
 {
     [Function(nameof(ListCards))]
     [OpenApiOperation(nameof(ListCards), ["Cards"], Summary = "List cards")]
+    [OpenApiSecurity("externalId", SecuritySchemeType.OAuth2, Flows = typeof(ExternalIdAuthorizationCodeFlow))]
     [OpenApiParameter("collectionId", Type = typeof(string), Required = true)]
     [OpenApiResponseWithBody(HttpStatusCode.OK, "application/json", typeof(FlashcardCard[]))]
     public async Task<IActionResult> ListCards(
@@ -35,6 +37,7 @@ public sealed class CardFunctions(IFlashcardRepository repository)
 
     [Function(nameof(CreateCard))]
     [OpenApiOperation(nameof(CreateCard), ["Cards"], Summary = "Create a card")]
+    [OpenApiSecurity("externalId", SecuritySchemeType.OAuth2, Flows = typeof(ExternalIdAuthorizationCodeFlow))]
     [OpenApiParameter("collectionId", Type = typeof(string), Required = true)]
     [OpenApiRequestBody("application/json", typeof(CardRequest), Required = true)]
     [OpenApiResponseWithBody(HttpStatusCode.Created, "application/json", typeof(FlashcardCard))]
@@ -67,6 +70,7 @@ public sealed class CardFunctions(IFlashcardRepository repository)
 
     [Function(nameof(GetCard))]
     [OpenApiOperation(nameof(GetCard), ["Cards"], Summary = "Get a card")]
+    [OpenApiSecurity("externalId", SecuritySchemeType.OAuth2, Flows = typeof(ExternalIdAuthorizationCodeFlow))]
     [OpenApiParameter("collectionId", Type = typeof(string), Required = true)]
     [OpenApiParameter("cardId", Type = typeof(string), Required = true)]
     [OpenApiResponseWithBody(HttpStatusCode.OK, "application/json", typeof(FlashcardCard))]
@@ -92,6 +96,7 @@ public sealed class CardFunctions(IFlashcardRepository repository)
 
     [Function(nameof(UpdateCard))]
     [OpenApiOperation(nameof(UpdateCard), ["Cards"], Summary = "Update a card")]
+    [OpenApiSecurity("externalId", SecuritySchemeType.OAuth2, Flows = typeof(ExternalIdAuthorizationCodeFlow))]
     [OpenApiParameter("collectionId", Type = typeof(string), Required = true)]
     [OpenApiParameter("cardId", Type = typeof(string), Required = true)]
     [OpenApiRequestBody("application/json", typeof(CardRequest), Required = true)]
@@ -124,6 +129,7 @@ public sealed class CardFunctions(IFlashcardRepository repository)
 
     [Function(nameof(DeleteCard))]
     [OpenApiOperation(nameof(DeleteCard), ["Cards"], Summary = "Delete a card")]
+    [OpenApiSecurity("externalId", SecuritySchemeType.OAuth2, Flows = typeof(ExternalIdAuthorizationCodeFlow))]
     [OpenApiParameter("collectionId", Type = typeof(string), Required = true)]
     [OpenApiParameter("cardId", Type = typeof(string), Required = true)]
     [OpenApiResponseWithoutBody(HttpStatusCode.NoContent)]

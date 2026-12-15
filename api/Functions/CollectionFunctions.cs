@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
 using Microsoft.Azure.WebJobs.Extensions.OpenApi.Core.Attributes;
+using Microsoft.OpenApi.Models;
 using System.Net;
 
 namespace FlashcardApi.Functions;
@@ -13,6 +14,7 @@ public sealed class CollectionFunctions(IFlashcardRepository repository)
 {
     [Function(nameof(ListCollections))]
     [OpenApiOperation(nameof(ListCollections), ["Collections"], Summary = "List collections")]
+    [OpenApiSecurity("externalId", SecuritySchemeType.OAuth2, Flows = typeof(ExternalIdAuthorizationCodeFlow))]
     [OpenApiResponseWithBody(HttpStatusCode.OK, "application/json", typeof(FlashcardCollection[]))]
     public async Task<IActionResult> ListCollections(
         [HttpTrigger(AuthorizationLevel.Function, "get", Route = "collections")] HttpRequest request,
@@ -24,6 +26,7 @@ public sealed class CollectionFunctions(IFlashcardRepository repository)
 
     [Function(nameof(CreateCollection))]
     [OpenApiOperation(nameof(CreateCollection), ["Collections"], Summary = "Create a collection")]
+    [OpenApiSecurity("externalId", SecuritySchemeType.OAuth2, Flows = typeof(ExternalIdAuthorizationCodeFlow))]
     [OpenApiRequestBody("application/json", typeof(CollectionRequest), Required = true)]
     [OpenApiResponseWithBody(HttpStatusCode.Created, "application/json", typeof(FlashcardCollection))]
     [OpenApiResponseWithoutBody(HttpStatusCode.BadRequest)]
@@ -43,6 +46,7 @@ public sealed class CollectionFunctions(IFlashcardRepository repository)
 
     [Function(nameof(GetCollection))]
     [OpenApiOperation(nameof(GetCollection), ["Collections"], Summary = "Get a collection")]
+    [OpenApiSecurity("externalId", SecuritySchemeType.OAuth2, Flows = typeof(ExternalIdAuthorizationCodeFlow))]
     [OpenApiParameter("collectionId", Type = typeof(string), Required = true)]
     [OpenApiResponseWithBody(HttpStatusCode.OK, "application/json", typeof(FlashcardCollection))]
     [OpenApiResponseWithoutBody(HttpStatusCode.NotFound)]
@@ -63,6 +67,7 @@ public sealed class CollectionFunctions(IFlashcardRepository repository)
 
     [Function(nameof(UpdateCollection))]
     [OpenApiOperation(nameof(UpdateCollection), ["Collections"], Summary = "Update a collection")]
+    [OpenApiSecurity("externalId", SecuritySchemeType.OAuth2, Flows = typeof(ExternalIdAuthorizationCodeFlow))]
     [OpenApiParameter("collectionId", Type = typeof(string), Required = true)]
     [OpenApiRequestBody("application/json", typeof(CollectionRequest), Required = true)]
     [OpenApiResponseWithBody(HttpStatusCode.OK, "application/json", typeof(FlashcardCollection))]
@@ -90,6 +95,7 @@ public sealed class CollectionFunctions(IFlashcardRepository repository)
 
     [Function(nameof(DeleteCollection))]
     [OpenApiOperation(nameof(DeleteCollection), ["Collections"], Summary = "Delete a collection")]
+    [OpenApiSecurity("externalId", SecuritySchemeType.OAuth2, Flows = typeof(ExternalIdAuthorizationCodeFlow))]
     [OpenApiParameter("collectionId", Type = typeof(string), Required = true)]
     [OpenApiResponseWithoutBody(HttpStatusCode.NoContent)]
     [OpenApiResponseWithoutBody(HttpStatusCode.NotFound)]

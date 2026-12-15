@@ -227,9 +227,7 @@ Use `infra/parameters/prod.bicepparam` for production after review and approval.
 <details>
 <summary>How can I secure API Management?</summary>
 
-- Even if the Function App requires a key, the API Management gateway URL remains public.
-- Validate caller tokens with Microsoft Entra ID/JWT in API Management so only authorized clients can use the API.
-- This protects callers to the API; the Function key separately protects the backend from direct calls that bypass API Management.
+The API Management gateway remains public even when the Function App requires a key. Validate caller tokens with Microsoft Entra ID/JWT in API Management; the Function key separately protects the backend from direct calls that bypass APIM. See the [API Management caller authentication plan](docs/apim-entra-auth-plan.md) for the implementation plan and manual steps.
 
 </details>
 
