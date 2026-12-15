@@ -230,6 +230,10 @@ See the [API Management caller authentication plan](docs/apim-entra-auth-plan.md
 
 </details>
 
+### Entra sign-in and Swagger demo
+
+![Entra sign-in and Flashcard API Swagger demo with the one-time code and access token partially redacted](docs/flashcard-api-demo.gif)
+
 ## Q&A
 
 <details>
