@@ -108,6 +108,9 @@ jobs:
       API_AUDIENCE: api://dbca7872-1570-4e0b-82a0-4cf3fe57e1bc
       API_SCOPE: access_as_user
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
       - name: Download Function App artifact
         uses: actions/download-artifact@v4
         with:
@@ -201,6 +204,9 @@ jobs:
       API_AUDIENCE: ${{ vars.API_AUDIENCE }}
       API_SCOPE: ${{ vars.API_SCOPE }}
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
       - name: Download Function App artifact
         uses: actions/download-artifact@v4
         with:
