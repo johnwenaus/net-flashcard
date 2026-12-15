@@ -283,6 +283,11 @@ authentication. Add token validation in API Management as a separate layer.
     ([application association steps](https://learn.microsoft.com/en-us/entra/external-id/customers/how-to-user-flow-add-application)).
     Then test an API operation. Confirm missing/invalid tokens are rejected
     by APIM and a valid token with the required scope succeeds.
+  - **Switch Swagger users.** Swagger's **Logout** clears its local token but
+    doesn't end the Entra External ID browser session. Swagger now sends
+    `prompt=login` when starting authorization, which prompts for credentials
+    again; enter the other user's email and complete its one-time passcode.
+    This prompt is limited to Swagger and doesn't affect native app sign-in.
 - **PKCE compatibility check:** the current
   `Microsoft.Azure.Functions.Worker.Extensions.OpenApi` package is version
   `1.6.0`. The code enables PKCE in its bundled Swagger UI, but the extension's

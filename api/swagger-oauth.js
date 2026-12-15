@@ -20,6 +20,7 @@ window.addEventListener("DOMContentLoaded", () => {
             ui.initOAuth({
                 clientId: "e4e60f32-0a4b-4584-80d2-a7057a8d1ab6",
                 scopes: ["api://dbca7872-1570-4e0b-82a0-4cf3fe57e1bc/access_as_user"],
+                additionalQueryStringParams: { prompt: "login" },
                 usePkceWithAuthorizationCodeGrant: true
             });
 
