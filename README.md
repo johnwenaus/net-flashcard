@@ -1,5 +1,21 @@
 # net-flashcard
 
+## Overview
+
+This repository implements the backend for a flashcard app: an API for creating and managing collections and cards. It does not include the iOS app.
+
+- **Implemented:** Collection/card API with Azure Table Storage; local development and tests; Azure dev deployment; Entra External ID token validation at API Management; Swagger OAuth with PKCE.
+- **Still to do:** Build the iOS app, add per-user data ownership and isolation, and provision and verify the production environment.
+
+## Tech stack
+
+- **API:** $\color{yellow}{\textsf{C＃}}$ with $\color{yellow}{\textsf{.NET 11}}$ isolated worker and $\color{yellow}{\textsf{Azure Functions Flex Consumption}}$.
+- **Gateway and identity:** Azure $\color{yellow}{\textsf{API Management}}$ and Microsoft $\color{yellow}{\textsf{Entra External ID}}$.
+- **Data and telemetry:** Azure $\color{yellow}{\textsf{Table Storage}}$, $\color{yellow}{\textsf{Application Insights}}$, and $\color{yellow}{\textsf{Log Analytics}}$.
+- **Infrastructure:** $\color{yellow}{\textsf{Bicep}}$ templates.
+- **CI/CD:** $\color{yellow}{\textsf{GitHub Actions}}$ with $\color{yellow}{\textsf{Azure OIDC deployment}}$.
+- **Local development:** Azurite $\color{yellow}{\textsf{storage emulator}}$ and $\color{yellow}{\textsf{Swagger}}$ UI/OpenAPI.
+
 <details>
 <summary>Local development</summary>
 
@@ -56,9 +72,12 @@ Integration tests use a unique temporary table per test. To use a non-default em
 
 ## Azure infrastructure
 
-The subscription-scope template in `infra/main.bicep` creates separate resource groups and resources for `dev` and `prod`. It provisions Storage (with shared-key access disabled), a .NET 11 Flex Consumption Function App, Consumption API Management, and Log Analytics/Application Insights. The Function App uses a user-assigned managed identity for deployment storage, host storage, Table Storage, and telemetry.
+The subscription-scope Bicep template provisions separate `dev` and `prod` environments. See the [Azure container diagram](./design.md#azure-container-diagram) for the architecture and expand the sections below for resource details, deployed names, and deployment instructions.
 
-See the [Azure container diagram](./design.md#azure-container-diagram) for the resource relationships and the API Management configuration boundary.
+**Dev Swagger UI:** [Open the Flashcard API](https://net-flashcard-dev-func-hpwk6dq6mt5bg.azurewebsites.net/api/swagger/ui)
+
+<details>
+<summary>Provisioned resources and diagnostics</summary>
 
 Each environment deployment creates:
 
@@ -71,7 +90,9 @@ Each environment deployment creates:
 - One Log Analytics workspace and one workspace-based Application Insights component.
 - One API Management service on the Consumption tier, using its system-assigned managed identity to send gateway telemetry to Application Insights.
 
-APIM diagnostics are enabled for the imported `flashcard-api`: all requests are sampled, errors are always logged, W3C trace correlation is used, and request/response bodies and client IPs are not captured. The deployment workflow reapplies this configuration after importing the API.
+The Function App uses a user-assigned managed identity for deployment storage, host storage, Table Storage, and telemetry. APIM diagnostics are enabled for the imported `flashcard-api`: all requests are sampled, errors are always logged, W3C trace correlation is used, and request/response bodies and client IPs are not captured. The deployment workflow reapplies this configuration after importing the API.
+
+</details>
 
 <details>
 <summary>Deployed resource names: dev</summary>
@@ -83,7 +104,6 @@ The latest successful `dev` deployment is:
 | Resource group | `net-flashcard-dev-rg` |
 | Function App | `net-flashcard-dev-func-hpwk6dq6mt5bg` |
 | Function App URL | [https://net-flashcard-dev-func-hpwk6dq6mt5bg.azurewebsites.net](https://net-flashcard-dev-func-hpwk6dq6mt5bg.azurewebsites.net) |
-| Swagger UI | [https://net-flashcard-dev-func-hpwk6dq6mt5bg.azurewebsites.net/api/swagger/ui](https://net-flashcard-dev-func-hpwk6dq6mt5bg.azurewebsites.net/api/swagger/ui) |
 | OpenAPI JSON | [https://net-flashcard-dev-func-hpwk6dq6mt5bg.azurewebsites.net/api/openapi/v3.json](https://net-flashcard-dev-func-hpwk6dq6mt5bg.azurewebsites.net/api/openapi/v3.json) |
 | API Management | `net-flashcard-dev-apim-hpwk6dq6mt5bg` |
 | API Management gateway | [https://net-flashcard-dev-apim-hpwk6dq6mt5bg.azure-api.net](https://net-flashcard-dev-apim-hpwk6dq6mt5bg.azure-api.net) |
@@ -168,19 +188,19 @@ Use `infra/parameters/prod.bicepparam` for production after review and approval.
 
 </details>
 
-## CI/CD
+## CI/CD with GitHub Actions
 
 <details>
 <summary>Build and test</summary>
 
-- Pull requests and pushes to `main` run .NET tests against Azurite and publish the Function App package.
+- GitHub Actions runs .NET tests against Azurite and publishes the Function App package for pull requests and pushes to `main`.
 
 </details>
 
 <details>
 <summary>Deploy to dev</summary>
 
-- Pushes to `main` deploy to `dev`, import OpenAPI into API Management, and smoke-test the gateway. Manual runs can also redeploy `dev`.
+- On pushes to `main`, GitHub Actions deploys to `dev`, imports OpenAPI into API Management, and smoke-tests the gateway. Manual workflow runs can also redeploy `dev`.
 - OIDC uses a dedicated Azure identity. Its Function App and APIM permissions are resource-scoped; credentials are GitHub `dev` environment variables.
 
 </details>
@@ -191,6 +211,22 @@ Use `infra/parameters/prod.bicepparam` for production after review and approval.
 - The manual job is disabled by default. It requires `main`, the `deploy_prod` input, and `PROD_READY=true`.
 - Production infrastructure and an OIDC identity are not provisioned. Keep `PROD_READY=false` until infrastructure and API authentication are ready, then configure the production environment variables and resource-scoped permissions.
 - Required-reviewer protection isn't supported for this private repository on its current GitHub plan.
+
+</details>
+
+## Microsoft Entra External ID authentication
+
+The API uses Microsoft Entra External ID to authenticate callers at API Management. The overview below summarizes the flow; expand for implementation details and its current data-isolation limitation.
+
+<details>
+<summary>Authentication flow and limitations</summary>
+
+- Swagger UI uses OAuth authorization code with PKCE to obtain a delegated access token.
+- API Management validates the token's signature, issuer, API audience, and `access_as_user` scope before forwarding the request.
+- APIM adds the Function key only to backend requests. Direct Function App requests without the key return `401`.
+- This authenticates API callers but does not yet isolate collections by user: callers with the required scope can access the same API data.
+
+See the [API Management caller authentication plan](docs/apim-entra-auth-plan.md) for configuration and verification details.
 
 </details>
 
@@ -221,13 +257,6 @@ Use `infra/parameters/prod.bicepparam` for production after review and approval.
 4. Deployment verifies that direct Function App requests without the key return `401` while APIM requests succeed.
 
 ![Function App security flow](docs/function-app-security.svg)
-
-</details>
-
-<details>
-<summary>How can I secure API Management?</summary>
-
-The API Management gateway remains public even when the Function App requires a key. The dev deployment workflow now validates caller tokens with Microsoft Entra ID/JWT at APIM, adds the Function key only for backend requests, and routes Swagger's **Try it out** calls through the gateway. Direct Function App requests still return `401` by design. See the [API Management caller authentication plan](docs/apim-entra-auth-plan.md) for deployment and verification steps.
 
 </details>
 
