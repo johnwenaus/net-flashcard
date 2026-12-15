@@ -215,12 +215,10 @@ Use `infra/parameters/prod.bicepparam` for production after review and approval.
 <details>
 <summary>Steps to secure the Function App</summary>
 
-1. Change the HTTP triggers from `AuthorizationLevel.Anonymous` to `AuthorizationLevel.Function`.
-2. Generate an APIM-specific Function key in Azure; retrieve it through the OIDC-enabled deployment workflow, not from source control.
-3. Store the key as a secret APIM named value and add an APIM policy that sends it to the Function App in the `x-functions-key` header.
-4. Redeploy and verify that direct Function App requests without the key are rejected while requests through APIM succeed.
-
-Planned design (not yet implemented):
+1. HTTP triggers use `AuthorizationLevel.Function`.
+2. The OIDC deployment workflow generates an APIM-specific Function host key in Azure.
+3. The workflow stores the key as the secret `flashcard-function-key` APIM named value and applies an API policy that sends it in the `x-functions-key` header.
+4. Deployment verifies that direct Function App requests without the key return `401` while APIM requests succeed.
 
 ![Function App security flow](docs/function-app-security.svg)
 

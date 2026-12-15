@@ -15,7 +15,7 @@ public sealed class CollectionFunctions(IFlashcardRepository repository)
     [OpenApiOperation(nameof(ListCollections), ["Collections"], Summary = "List collections")]
     [OpenApiResponseWithBody(HttpStatusCode.OK, "application/json", typeof(FlashcardCollection[]))]
     public async Task<IActionResult> ListCollections(
-        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "collections")] HttpRequest request,
+        [HttpTrigger(AuthorizationLevel.Function, "get", Route = "collections")] HttpRequest request,
         CancellationToken cancellationToken)
     {
         var collections = await repository.GetCollectionsAsync(cancellationToken);
@@ -28,7 +28,7 @@ public sealed class CollectionFunctions(IFlashcardRepository repository)
     [OpenApiResponseWithBody(HttpStatusCode.Created, "application/json", typeof(FlashcardCollection))]
     [OpenApiResponseWithoutBody(HttpStatusCode.BadRequest)]
     public async Task<IActionResult> CreateCollection(
-        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "collections")] HttpRequest request,
+        [HttpTrigger(AuthorizationLevel.Function, "post", Route = "collections")] HttpRequest request,
         CancellationToken cancellationToken)
     {
         var (body, error) = await RequestBody.ReadAndValidateAsync<CollectionRequest>(request);
@@ -47,7 +47,7 @@ public sealed class CollectionFunctions(IFlashcardRepository repository)
     [OpenApiResponseWithBody(HttpStatusCode.OK, "application/json", typeof(FlashcardCollection))]
     [OpenApiResponseWithoutBody(HttpStatusCode.NotFound)]
     public async Task<IActionResult> GetCollection(
-        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "collections/{collectionId}")]
+        [HttpTrigger(AuthorizationLevel.Function, "get", Route = "collections/{collectionId}")]
         HttpRequest request,
         string collectionId,
         CancellationToken cancellationToken)
@@ -68,7 +68,7 @@ public sealed class CollectionFunctions(IFlashcardRepository repository)
     [OpenApiResponseWithBody(HttpStatusCode.OK, "application/json", typeof(FlashcardCollection))]
     [OpenApiResponseWithoutBody(HttpStatusCode.NotFound)]
     public async Task<IActionResult> UpdateCollection(
-        [HttpTrigger(AuthorizationLevel.Anonymous, "put", Route = "collections/{collectionId}")]
+        [HttpTrigger(AuthorizationLevel.Function, "put", Route = "collections/{collectionId}")]
         HttpRequest request,
         string collectionId,
         CancellationToken cancellationToken)
@@ -94,7 +94,7 @@ public sealed class CollectionFunctions(IFlashcardRepository repository)
     [OpenApiResponseWithoutBody(HttpStatusCode.NoContent)]
     [OpenApiResponseWithoutBody(HttpStatusCode.NotFound)]
     public async Task<IActionResult> DeleteCollection(
-        [HttpTrigger(AuthorizationLevel.Anonymous, "delete", Route = "collections/{collectionId}")]
+        [HttpTrigger(AuthorizationLevel.Function, "delete", Route = "collections/{collectionId}")]
         HttpRequest request,
         string collectionId,
         CancellationToken cancellationToken)

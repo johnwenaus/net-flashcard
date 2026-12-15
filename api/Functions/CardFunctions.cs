@@ -17,7 +17,7 @@ public sealed class CardFunctions(IFlashcardRepository repository)
     [OpenApiResponseWithBody(HttpStatusCode.OK, "application/json", typeof(FlashcardCard[]))]
     public async Task<IActionResult> ListCards(
         [HttpTrigger(
-            AuthorizationLevel.Anonymous,
+            AuthorizationLevel.Function,
             "get",
             Route = "collections/{collectionId}/cards")]
         HttpRequest request,
@@ -41,7 +41,7 @@ public sealed class CardFunctions(IFlashcardRepository repository)
     [OpenApiResponseWithoutBody(HttpStatusCode.NotFound)]
     public async Task<IActionResult> CreateCard(
         [HttpTrigger(
-            AuthorizationLevel.Anonymous,
+            AuthorizationLevel.Function,
             "post",
             Route = "collections/{collectionId}/cards")]
         HttpRequest request,
@@ -73,7 +73,7 @@ public sealed class CardFunctions(IFlashcardRepository repository)
     [OpenApiResponseWithoutBody(HttpStatusCode.NotFound)]
     public async Task<IActionResult> GetCard(
         [HttpTrigger(
-            AuthorizationLevel.Anonymous,
+            AuthorizationLevel.Function,
             "get",
             Route = "collections/{collectionId}/cards/{cardId}")]
         HttpRequest request,
@@ -99,7 +99,7 @@ public sealed class CardFunctions(IFlashcardRepository repository)
     [OpenApiResponseWithoutBody(HttpStatusCode.NotFound)]
     public async Task<IActionResult> UpdateCard(
         [HttpTrigger(
-            AuthorizationLevel.Anonymous,
+            AuthorizationLevel.Function,
             "put",
             Route = "collections/{collectionId}/cards/{cardId}")]
         HttpRequest request,
@@ -130,7 +130,7 @@ public sealed class CardFunctions(IFlashcardRepository repository)
     [OpenApiResponseWithoutBody(HttpStatusCode.NotFound)]
     public async Task<IActionResult> DeleteCard(
         [HttpTrigger(
-            AuthorizationLevel.Anonymous,
+            AuthorizationLevel.Function,
             "delete",
             Route = "collections/{collectionId}/cards/{cardId}")]
         HttpRequest request,

@@ -138,8 +138,19 @@ jobs:
       - name: Configure API Management diagnostics
         run: bash scripts/configure-apim-diagnostics.sh
 
+      - name: Secure Function App with API Management key
+        run: bash scripts/configure-apim-function-security.sh
+
       - name: Smoke test API Management gateway
         run: curl --fail --retry 10 --retry-delay 5 "$AZURE_APIM_GATEWAY_URL/api/collections"
+
+      - name: Verify direct Function App access is rejected
+        run: |
+          status="$(curl --silent --output /dev/null --write-out '%{http_code}' "$AZURE_FUNCTIONAPP_URL/api/collections")"
+          if [ "$status" != "401" ]; then
+            echo "Direct Function App request returned HTTP $status; expected HTTP 401." >&2
+            exit 1
+          fi
 
   deploy-prod:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy_prod && vars.PROD_READY == 'true'
@@ -198,5 +209,16 @@ jobs:
       - name: Configure API Management diagnostics
         run: bash scripts/configure-apim-diagnostics.sh
 
+      - name: Secure Function App with API Management key
+        run: bash scripts/configure-apim-function-security.sh
+
       - name: Smoke test API Management gateway
         run: curl --fail --retry 10 --retry-delay 5 "$AZURE_APIM_GATEWAY_URL/api/collections"
+
+      - name: Verify direct Function App access is rejected
+        run: |
+          status="$(curl --silent --output /dev/null --write-out '%{http_code}' "$AZURE_FUNCTIONAPP_URL/api/collections")"
+          if [ "$status" != "401" ]; then
+            echo "Direct Function App request returned HTTP $status; expected HTTP 401." >&2
+            exit 1
+          fi
